@@ -81,7 +81,7 @@ include 'includes/header.inc';
         A picture of our team working together and sharing ideas to create a better learning experience.
       </p>
       <figure class="group-photo">
-        <img src="Groupimg.jpg" alt="The three members of our team together">
+        <img src="images/Groupimg.jpg" alt="The three members of our team together">
       </figure>
     </section>
 
