@@ -1,15 +1,23 @@
 <?php
-
+session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict']);
 session_start();
 
 if (!isset($_SESSION['user'])) {
     header('Location: login.php');
     exit;
 }
-header('Cache-Control: no-store'); 
+header('Cache-Control: no-store');
 
 require_once 'settings.php';
-mysqli_report(MYSQLI_REPORT_OFF);
+
+// CSRF token (protects the change-status and delete forms)
+if (empty($_SESSION['csrf'])) {
+    $_SESSION['csrf'] = bin2hex(random_bytes(32));
+}
+function csrf_ok() {
+    return isset($_POST['csrf']) && is_string($_POST['csrf'])
+        && hash_equals($_SESSION['csrf'], $_POST['csrf']);
+}
 
 function h($text) {
     return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
@@ -34,7 +42,7 @@ function run($conn, $sql, $types = '', $params = []) {
 }
 
 $statuses   = ['New', 'Current', 'Final'];
-$sortFields = [ 
+$sortFields = [
     'EOInumber' => 'EOI number',
     'JobRef'    => 'Job reference',
     'FirstName' => 'First name',
@@ -49,7 +57,7 @@ $last  = get_text($_GET, 'last');
 $sort  = get_text($_GET, 'sort');
 $order = get_text($_GET, 'order');
 
-if (!array_key_exists($sort, $sortFields)) { 
+if (!array_key_exists($sort, $sortFields)) {
     $sort = 'EOInumber';
 }
 if ($order !== 'DESC') {
@@ -67,7 +75,7 @@ if ($last !== '' && !preg_match("/^[A-Za-z '\\-]{1,20}$/", $last)) {
     $filterErrors[] = 'Last name can only contain letters, spaces, hyphens or apostrophes (max 20).';
 }
 
-$message = ''; 
+$message = '';
 $error   = '';
 $confirm = null;
 $rows    = [];
@@ -77,11 +85,13 @@ if ($conn->connect_error) {
     $error = 'Cannot connect to the database. Please try again later.';
 }
 
-
 if (!$error && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = get_text($_POST, 'action');
 
-    if ($action === 'change_status') { 
+    if (!csrf_ok()) {
+        $error = 'Invalid or expired form. Please try again.';
+
+    } elseif ($action === 'change_status') {
         $id        = (int) get_text($_POST, 'eoi');
         $newStatus = get_text($_POST, 'status');
         if ($id > 0 && in_array($newStatus, $statuses, true)) {
@@ -129,23 +139,23 @@ if (!$error && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-if (!$error && $confirm === null && !$filterErrors) {
+if (!$conn->connect_error && $confirm === null && !$filterErrors) {
     $sql    = 'SELECT * FROM eoi';
     $where  = [];
     $types  = '';
     $params = [];
 
-    if ($job !== '') {  
+    if ($job !== '') {
         $where[]  = 'JobRef = ?';
         $types   .= 's';
         $params[] = $job;
     }
-    if ($first !== '') { 
+    if ($first !== '') {
         $where[]  = 'FirstName LIKE ?';
         $types   .= 's';
         $params[] = '%' . $first . '%';
     }
-    if ($last !== '') {      
+    if ($last !== '') {
         $where[]  = 'LastName LIKE ?';
         $types   .= 's';
         $params[] = '%' . $last . '%';
@@ -153,7 +163,7 @@ if (!$error && $confirm === null && !$filterErrors) {
     if (count($where) > 0) {
         $sql .= ' WHERE ' . implode(' AND ', $where);
     }
-    $sql .= " ORDER BY $sort $order";
+    $sql .= " ORDER BY $sort $order";   // $sort / $order come from a whitelist
 
     $stmt = run($conn, $sql, $types, $params);
     if ($stmt) {
@@ -162,7 +172,7 @@ if (!$error && $confirm === null && !$filterErrors) {
             $rows[] = $row;
         }
         $stmt->close();
-    } else {
+    } elseif ($error === '') {
         $error = 'Could not read the EOI table. Has it been created yet?';
     }
 }
@@ -174,7 +184,7 @@ if (!$conn->connect_error) {
 $title       = 'Manage EOIs';
 $description = 'LearnBridge HR: manage expressions of interest.';
 $active      = 'manage.php';
-include 'includes/header.inc';
+include 'header.inc';
 ?>
 
 <main class="main">
@@ -196,6 +206,7 @@ include 'includes/header.inc';
     <p>This will permanently delete <strong><?php echo h($confirm['count']); ?></strong> EOI(s) for job
       <strong><?php echo h($confirm['job']); ?></strong>. It cannot be undone.</p>
     <form class="manage-form" method="post" action="manage.php">
+      <input type="hidden" name="csrf" value="<?php echo h($_SESSION['csrf']); ?>">
       <input type="hidden" name="action" value="delete_confirm">
       <input type="hidden" name="job_ref" value="<?php echo h($confirm['job']); ?>">
       <button type="submit">Yes, delete them</button>
@@ -243,6 +254,7 @@ include 'includes/header.inc';
   <section class="manage-section">
     <h2>Delete all EOIs of a job</h2>
     <form class="manage-form" method="post" action="manage.php">
+      <input type="hidden" name="csrf" value="<?php echo h($_SESSION['csrf']); ?>">
       <input type="hidden" name="action" value="delete_ask">
       <div>
         <label for="job_ref">Job reference</label>
@@ -262,7 +274,7 @@ include 'includes/header.inc';
       </ul>
     <?php elseif (!$error && count($rows) === 0): ?>
       <p>No EOIs found.</p>
-    <?php elseif (!$error): ?>
+    <?php elseif (count($rows) > 0): ?>
       <p><?php echo count($rows); ?> EOI(s) found.</p>
       <div class="table-scroll">
         <table class="manage-table">
@@ -290,6 +302,7 @@ include 'includes/header.inc';
               <td><?php echo h($row['Status']); ?></td>
               <td>
                 <form method="post" action="manage.php?<?php echo h($_SERVER['QUERY_STRING']); ?>">
+                  <input type="hidden" name="csrf" value="<?php echo h($_SESSION['csrf']); ?>">
                   <input type="hidden" name="action" value="change_status">
                   <input type="hidden" name="eoi" value="<?php echo h($row['EOInumber']); ?>">
                   <select name="status" aria-label="New status for EOI <?php echo h($row['EOInumber']); ?>">
@@ -311,4 +324,4 @@ include 'includes/header.inc';
 <?php endif; ?>
 </main>
 
-<?php include 'includes/footer.inc'; ?>
+<?php include 'footer.inc'; ?>

@@ -7,16 +7,13 @@ if (!$conn) {
 }
 mysqli_set_charset($conn, 'utf8mb4');
 
-
-$q = isset($_GET['q']) ? trim($_GET['q']) : '';
+$q = (isset($_GET['q']) && is_string($_GET['q'])) ? trim($_GET['q']) : '';
 $q = mb_substr($q, 0, 100);
 
 $jobs = [];
 if ($q !== '') {
-
     $kw   = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q);
     $like = '%' . $kw . '%';
-
 
     $sql = "SELECT job_ref, title, description, salary
             FROM jobs
@@ -24,20 +21,22 @@ if ($q !== '') {
                OR responsibilities LIKE ? OR essential LIKE ? OR preferable LIKE ?
             ORDER BY position_no";
     $stmt = mysqli_prepare($conn, $sql);
-    mysqli_stmt_bind_param($stmt, 'ssssss', $like, $like, $like, $like, $like, $like);
-    mysqli_stmt_execute($stmt);
-    $result = mysqli_stmt_get_result($stmt);
-    while ($row = mysqli_fetch_assoc($result)) {
-        $jobs[] = $row;
+    if ($stmt) {
+        mysqli_stmt_bind_param($stmt, 'ssssss', $like, $like, $like, $like, $like, $like);
+        mysqli_stmt_execute($stmt);
+        $result = mysqli_stmt_get_result($stmt);
+        while ($result && ($row = mysqli_fetch_assoc($result))) {
+            $jobs[] = $row;
+        }
+        mysqli_stmt_close($stmt);
     }
-    mysqli_stmt_close($stmt);
 }
 mysqli_close($conn);
 
 $title       = 'Search';
 $description = 'Search job positions at LearnBridge Technologies.';
 $active      = '';
-include 'includes/header.inc';
+include 'header.inc';
 ?>
 
   <main class="main">
@@ -63,6 +62,7 @@ include 'includes/header.inc';
       <p><strong>Reference Number:</strong> <?php echo htmlspecialchars($job['job_ref']); ?></p>
       <p><?php echo htmlspecialchars($job['description']); ?></p>
       <p><strong>Salary:</strong> <?php echo htmlspecialchars($job['salary']); ?></p>
+      <p><a href="apply.php?job=<?php echo urlencode($job['job_ref']); ?>">Apply for this job</a></p>
     </section>
   <?php endforeach; ?>
 
@@ -71,4 +71,4 @@ include 'includes/header.inc';
 <?php endif; ?>
   </main>
 
-<?php include 'includes/footer.inc'; ?>
+<?php include 'footer.inc'; ?>
