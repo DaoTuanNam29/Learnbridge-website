@@ -24,7 +24,7 @@ body {
 a { color: inherit; }
 h1, h2, h3, h4 { color: var(--navy); }
 
-/* ----- Header / navigation (all pages) ----- */
+/*  Header / navigation (all pages)  */
 .navbar {
     display: flex;
     justify-content: space-between;
@@ -67,7 +67,7 @@ h1, h2, h3, h4 { color: var(--navy); }
 .button:hover { background-color: var(--gold); }
 .button[aria-current="page"] { background-color: var(--navy); color: var(--white); }
 
-/* ----- Layout ----- */
+/* Layout  */
 .main {
     max-width: 1100px;
     margin: 0 auto;
@@ -110,7 +110,7 @@ h1, h2, h3, h4 { color: var(--navy); }
 .join-button { background-color: var(--gold); color: var(--navy); margin-top: 12px; }
 .join-button:hover { background-color: #F5A900; }
 
-/* ----- Home page ----- */
+/*  Home page  */
 .search-container { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 10px; }
 
 .search-input {
@@ -156,7 +156,7 @@ button.search-input { background-color: var(--navy); color: var(--white); cursor
 .card h3 { margin: 0 0 8px; color: var(--blue); font-size: 16px; }
 .card p { margin: 0; font-size: 14px; }
 
-/* ----- Jobs page ----- */
+/*  Jobs page  */
 .job { background-color: var(--white); padding: 25px 30px; margin-bottom: 30px; border-radius: 12px; }
 .job > h2 { margin: 0; color: #6b7c93; font-size: 1rem; text-transform: uppercase; }
 .job > h3 { margin: 6px 0 12px; font-size: 1.6rem; }
@@ -172,7 +172,7 @@ aside {
 
 aside h3 { color: var(--white); margin-top: 0; }
 
-/* ----- Apply form ----- */
+/*  Apply form  */
 .apply-form {
     display: flex;
     flex-wrap: wrap;
@@ -238,7 +238,7 @@ aside h3 { color: var(--white); margin-top: 0; }
 
 .submit-btn:hover { background-color: var(--navy-dark); }
 
-/* ----- About page ----- */
+/*  About page  */
 .group-list { line-height: 2; padding-left: 25px; }
 .member-list { margin: 0; }
 
@@ -297,7 +297,7 @@ aside h3 { color: var(--white); margin-top: 0; }
 
 .acknowledgement h2 { margin-top: 0; color: var(--gold); font-size: 20px; }
 
-/* ----- Footer (all pages) ----- */
+/*  Footer (all pages)  */
 .site-footer { padding: 30px 40px; background-color: #1D3A5F; color: #D7E8F5; text-align: center; }
 .site-footer p { margin: 0 0 8px; }
 .footer-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 25px; margin: 12px 0; padding: 0; list-style: none; }
@@ -305,7 +305,7 @@ aside h3 { color: var(--white); margin-top: 0; }
 .site-footer a:hover { color: var(--gold); text-decoration: underline; }
 .copyright { margin-top: 16px; padding-top: 15px; border-top: 1px solid rgba(255, 255, 255, 0.25); font-size: 13px; }
 
-/* ----- Responsive ----- */
+/*  Responsive  */
 @media (max-width: 640px) {
     .navbar { justify-content: center; padding: 14px; }
     .link { justify-content: center; }
@@ -355,7 +355,7 @@ aside h3 { color: var(--white); margin-top: 0; }
 .form-error {
      color: #b00020; font-weight: 600; 
     }
-/*  manage.php   */
+/*  manage.php */
 .manage-bar { margin-bottom: 1rem; }
 .manage-section { margin: 1.5rem 0; }
 .manage-form { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; }

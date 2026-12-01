@@ -1,42 +1,24 @@
 <?php
-/*
- * manage.php - HR manager page (simple version)
- *
- * Only a logged-in manager can open this page. Features:
- *   1. List all EOIs                       4. Delete all EOIs of one job (asks "are you sure?")
- *   2. List by job reference               5. Change the status of an EOI
- *   3. List by first name, last name, both 6. Choose the field used to sort the list
- *
- * Security: login check, prepared statements, whitelists (sort field and status),
- *           changes only through POST, every value printed with htmlspecialchars().
- * Assumes settings.php defines $host, $user, $pwd, $sql_db and the eoi table uses the
- * column names of database_eoi.sql (EOInumber, JobRef, FirstName, LastName, DOB, ...).
- */
+
 session_start();
 
-// ---------- 1. Only logged-in managers may see this page (runs before any output) ----------
 if (!isset($_SESSION['user'])) {
     header('Location: login.php');
     exit;
 }
-header('Cache-Control: no-store');           // after logout, the Back button must not show this page again
+header('Cache-Control: no-store'); 
 
 require_once 'settings.php';
-mysqli_report(MYSQLI_REPORT_OFF);            // we check errors ourselves, visitors never see raw SQL errors
+mysqli_report(MYSQLI_REPORT_OFF);
 
-// ---------- 2. Small helper functions ----------
-// Makes text safe to print inside HTML (stops XSS)
 function h($text) {
     return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
 }
 
-// Reads one text value from $_GET or $_POST; returns '' if it is missing
 function get_text($source, $key) {
     return (isset($source[$key]) && is_string($source[$key])) ? trim($source[$key]) : '';
 }
 
-// Runs a prepared statement. $types is like 'ss' (s = string, i = integer), $params are the values.
-// Returns the statement, or false if something went wrong (for example the table does not exist).
 function run($conn, $sql, $types = '', $params = []) {
     $stmt = $conn->prepare($sql);
     if ($stmt === false) {
@@ -51,9 +33,8 @@ function run($conn, $sql, $types = '', $params = []) {
     return $stmt;
 }
 
-// ---------- 3. Allowed values (whitelists) ----------
 $statuses   = ['New', 'Current', 'Final'];
-$sortFields = [                              // real column name => label shown in the dropdown
+$sortFields = [ 
     'EOInumber' => 'EOI number',
     'JobRef'    => 'Job reference',
     'FirstName' => 'First name',
@@ -62,14 +43,13 @@ $sortFields = [                              // real column name => label shown 
     'Status'    => 'Status',
 ];
 
-// ---------- 4. Read and check the search / sort boxes (they are sent with GET) ----------
 $job   = get_text($_GET, 'job');
 $first = get_text($_GET, 'first');
 $last  = get_text($_GET, 'last');
 $sort  = get_text($_GET, 'sort');
 $order = get_text($_GET, 'order');
 
-if (!array_key_exists($sort, $sortFields)) {   // anything not in the list falls back to the default
+if (!array_key_exists($sort, $sortFields)) { 
     $sort = 'EOInumber';
 }
 if ($order !== 'DESC') {
@@ -87,25 +67,24 @@ if ($last !== '' && !preg_match("/^[A-Za-z '\\-]{1,20}$/", $last)) {
     $filterErrors[] = 'Last name can only contain letters, spaces, hyphens or apostrophes (max 20).';
 }
 
-// ---------- 5. Connect to the database ----------
-$message = '';       // success message
-$error   = '';       // error message
-$confirm = null;     // filled in when we must ask "are you sure?" before deleting
-$rows    = [];       // the EOIs to show
+$message = ''; 
+$error   = '';
+$confirm = null;
+$rows    = [];
 
 $conn = @new mysqli($host, $user, $pwd, $sql_db);
 if ($conn->connect_error) {
     $error = 'Cannot connect to the database. Please try again later.';
 }
 
-// ---------- 6. Actions that change data (only through POST) ----------
+
 if (!$error && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = get_text($_POST, 'action');
 
-    if ($action === 'change_status') {                         // feature 5: change an EOI status
+    if ($action === 'change_status') { 
         $id        = (int) get_text($_POST, 'eoi');
         $newStatus = get_text($_POST, 'status');
-        if ($id > 0 && in_array($newStatus, $statuses, true)) {   // status must be New, Current or Final
+        if ($id > 0 && in_array($newStatus, $statuses, true)) {
             $stmt = run($conn, 'UPDATE eoi SET Status = ? WHERE EOInumber = ?', 'si', [$newStatus, $id]);
             if ($stmt) {
                 $message = "Status of EOI number $id is now $newStatus.";
@@ -117,7 +96,7 @@ if (!$error && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Invalid status change.';
         }
 
-    } elseif ($action === 'delete_ask') {                      // feature 4, step 1: count and ask "are you sure?"
+    } elseif ($action === 'delete_ask') {
         $deleteJob = get_text($_POST, 'job_ref');
         if (!preg_match('/^[A-Za-z0-9]{5}$/', $deleteJob)) {
             $error = 'Enter a job reference of exactly 5 letters or numbers.';
@@ -136,7 +115,7 @@ if (!$error && $_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-    } elseif ($action === 'delete_confirm') {                  // feature 4, step 2: really delete
+    } elseif ($action === 'delete_confirm') {
         $deleteJob = get_text($_POST, 'job_ref');
         if (preg_match('/^[A-Za-z0-9]{5}$/', $deleteJob)) {
             $stmt = run($conn, 'DELETE FROM eoi WHERE JobRef = ?', 's', [$deleteJob]);
@@ -150,24 +129,23 @@ if (!$error && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// ---------- 7. Load the list (features 1, 2, 3 and 6) ----------
 if (!$error && $confirm === null && !$filterErrors) {
     $sql    = 'SELECT * FROM eoi';
     $where  = [];
     $types  = '';
     $params = [];
 
-    if ($job !== '') {                                         // filter by job reference
+    if ($job !== '') {  
         $where[]  = 'JobRef = ?';
         $types   .= 's';
         $params[] = $job;
     }
-    if ($first !== '') {                                       // filter by first name
+    if ($first !== '') { 
         $where[]  = 'FirstName LIKE ?';
         $types   .= 's';
         $params[] = '%' . $first . '%';
     }
-    if ($last !== '') {                                        // filter by last name (with first name = both)
+    if ($last !== '') {      
         $where[]  = 'LastName LIKE ?';
         $types   .= 's';
         $params[] = '%' . $last . '%';
@@ -175,8 +153,6 @@ if (!$error && $confirm === null && !$filterErrors) {
     if (count($where) > 0) {
         $sql .= ' WHERE ' . implode(' AND ', $where);
     }
-    // A column name cannot be sent as a "?" value, so we put it in the SQL text.
-    // This is safe ONLY because $sort and $order were checked against the whitelist above.
     $sql .= " ORDER BY $sort $order";
 
     $stmt = run($conn, $sql, $types, $params);
@@ -195,7 +171,6 @@ if (!$conn->connect_error) {
     $conn->close();
 }
 
-// ---------- 8. The page ----------
 $title       = 'Manage EOIs';
 $description = 'LearnBridge HR: manage expressions of interest.';
 $active      = 'manage.php';
@@ -216,7 +191,6 @@ include 'includes/header.inc';
 
 <?php if ($confirm !== null): ?>
 
-  <!-- Delete: step 2, ask the manager to confirm -->
   <section class="manage-section">
     <h2>Are you sure?</h2>
     <p>This will permanently delete <strong><?php echo h($confirm['count']); ?></strong> EOI(s) for job
@@ -231,7 +205,6 @@ include 'includes/header.inc';
 
 <?php else: ?>
 
-  <!-- Search and sort (features 2, 3 and 6) -->
   <section class="manage-section">
     <h2>Search and sort</h2>
     <form class="manage-form" method="get" action="manage.php">
@@ -267,7 +240,6 @@ include 'includes/header.inc';
     </form>
   </section>
 
-  <!-- Delete: step 1 (feature 4) -->
   <section class="manage-section">
     <h2>Delete all EOIs of a job</h2>
     <form class="manage-form" method="post" action="manage.php">
@@ -280,7 +252,6 @@ include 'includes/header.inc';
     </form>
   </section>
 
-  <!-- Results (feature 1) -->
   <section class="manage-section">
     <h2>Results</h2>
     <?php if ($filterErrors): ?>
@@ -318,7 +289,6 @@ include 'includes/header.inc';
               <td><?php echo h($row['OtherSkills']); ?></td>
               <td><?php echo h($row['Status']); ?></td>
               <td>
-                <!-- Feature 5: the current search stays in the address, so the same list shows again -->
                 <form method="post" action="manage.php?<?php echo h($_SERVER['QUERY_STRING']); ?>">
                   <input type="hidden" name="action" value="change_status">
                   <input type="hidden" name="eoi" value="<?php echo h($row['EOInumber']); ?>">
