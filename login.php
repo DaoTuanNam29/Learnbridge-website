@@ -1,99 +1,89 @@
-
 <?php
 session_start();
+
+
 require_once 'settings.php';
+mysqli_report(MYSQLI_REPORT_OFF);
 
-// Connect to database
-$conn = new mysqli($host, $user, $pwd, $sql_db);
-
-if ($conn->connect_error) {
-    die("Database connection failed.");
+$loggedOut = false;
+if (isset($_SESSION['logged_out'])) {
+    $loggedOut = true;
+    unset($_SESSION['logged_out']);
 }
 
-$error = "";
+$error    = '';
+$username = '';
 
-// Check if form is submitted
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $username = isset($_POST['username']) && is_string($_POST['username']) ? trim($_POST['username']) : '';
+    $password = isset($_POST['password']) && is_string($_POST['password']) ? $_POST['password'] : '';
 
-    $username = trim($_POST['username'] ?? '');
-    $password = $_POST['password'] ?? '';
-
-    // Find user in database
-    $stmt = $conn->prepare(
-        "SELECT UserID, Username, PasswordHash
-         FROM user
-         WHERE Username = ?"
-    );
-
-    $stmt->bind_param("s", $username);
-    $stmt->execute();
-
-    $result = $stmt->get_result();
-
-    if ($row = $result->fetch_assoc()) {
-
-        // Verify password
-        if (password_verify($password, $row['PasswordHash'])) {
-
-            // Create a new session ID
-            session_regenerate_id(true);
-
-            // Save login information
-            $_SESSION['user_id'] = $row['UserID'];
-            $_SESSION['username'] = $row['Username'];
-
-            // Redirect to manager page
-            header("Location: manage.php");
-            exit();
-
-        } else {
-            $error = "Invalid username or password.";
-        }
-
+    if ($username === '' || $password === '') {
+        $error = 'Please enter your username and password.';
     } else {
-        $error = "Invalid username or password.";
-    }
+        $conn = @new mysqli($host, $user, $pwd, $sql_db);
+        if ($conn->connect_error) {
+            $error = 'Cannot connect to the database. Please try again later.';
+        } else {
+            $stmt = $conn->prepare('SELECT PasswordHash FROM user WHERE Username = ?');
+            if ($stmt === false) {  
+                $error = 'Login is not available right now. Please try again later.';
+            } else {
+                $stmt->bind_param('s', $username);
+                $stmt->execute();
+                $stmt->bind_result($hash);
+                $found = $stmt->fetch();
+                $stmt->close();
 
-    $stmt->close();
+                if ($found && password_verify($password, $hash)) {
+                    $conn->close();
+                    session_regenerate_id(true); 
+                    $_SESSION['user'] = $username;
+                    header('Location: manage.php');
+                    exit;
+                }
+                $error = 'Incorrect username or password.';
+            }
+            $conn->close();
+        }
+    }
 }
 
-$conn->close();
+$title       = 'Manager Login';
+$description = 'Login for LearnBridge HR managers.';
+$active      = 'login.php';
+include 'includes/header.inc';
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HR Manager Login</title>
-</head>
-<body>
+<main class="main">
+  <h1 class="page-title"><?php echo htmlspecialchars($pageHeading); ?></h1>
 
-    <h1>HR Manager Login</h1>
+  <?php if ($loggedOut): ?>
+    <p class="page-note">You have been logged out.</p>
+  <?php endif; ?>
 
-    <?php if ($error != ""): ?>
-        <p style="color:red;">
-            <?php echo htmlspecialchars($error); ?>
-        </p>
-    <?php endif; ?>
+  <?php if (isset($_SESSION['user'])): ?>
+    <p class="page-note">You are already logged in as <strong><?php echo htmlspecialchars($_SESSION['user']); ?></strong>.
+      <a href="manage.php">Go to manage page</a> | <a href="logout.php">Log out</a></p>
+  <?php endif; ?>
 
-    <form method="POST" action="login.php">
+  <?php if ($error !== ''): ?>
+    <p class="form-error"><?php echo htmlspecialchars($error); ?></p>
+  <?php endif; ?>
 
-        <label for="username">Username:</label>
-        <input type="text" id="username"
-               name="username" required>
+  <form class="apply-form login-form" action="login.php" method="post">
+    <div class="field full">
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" style="<?php echo $inputStyle; ?>" value="<?php echo htmlspecialchars($username); ?>">
+    </div>
 
-        <br><br>
+    <div class="field full">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" style="<?php echo $inputStyle; ?>">
+    </div>
 
-        <label for="password">Password:</label>
-        <input type="password" id="password"
-               name="password" required>
+    <button type="submit" style="<?php echo $buttonStyle; ?>"><?php echo htmlspecialchars($buttonText); ?></button>
+  </form>
+</main>
 
-        <br><br>
-
-        <button type="submit">Login</button>
-
-    </form>
-
-</body>
-</html>
+<?php include 'includes/footer.inc'; ?>

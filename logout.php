@@ -1,8 +1,12 @@
-
 <?php
+
 session_start();
-$_SESSION = array();
-session_destroy();e
-header("Location: login.php");
-exit();
-?>
+session_unset();
+session_destroy();
+
+session_start();
+session_regenerate_id(true);
+$_SESSION['logged_out'] = true;
+
+header('Location: login.php');
+exit;

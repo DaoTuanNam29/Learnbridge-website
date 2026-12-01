@@ -1,4 +1,7 @@
-CREATE DATABASE IF NOT EXISTS learnbridge;
+
+
+SET NAMES utf8mb4;
+CREATE DATABASE IF NOT EXISTS learnbridge CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 USE learnbridge;
 
 CREATE TABLE IF NOT EXISTS eoi (
@@ -16,5 +19,5 @@ CREATE TABLE IF NOT EXISTS eoi (
   Phone         VARCHAR(12)  NOT NULL,
   Skills        VARCHAR(255) NOT NULL DEFAULT '',
   OtherSkills   TEXT,
-  Status        ENUM('New','Current','Final') NOT NULL DEFAULT 'New'
+  Status        VARCHAR(10)  NOT NULL DEFAULT 'New'
 );
