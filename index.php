@@ -2,7 +2,7 @@
 $title       = 'Home';
 $description = 'LearnBridge Technologies builds digital learning tools for everyone.';
 $active      = 'index.php';
-include 'includes/header.inc';
+include 'header.inc';
 ?>
 
   <main class="main">
@@ -12,7 +12,7 @@ include 'includes/header.inc';
     </form>
 
     <header class="hero">
-      <img src="anhvscode.png" alt="LearnBridge logo">
+      <img src="imgages/anhvscode.png" alt="LearnBridge logo">
       <div>
         <h1>LearnBridge Technologies</h1>
         <p class="slogan">Learning for everyone, everywhere</p>
@@ -49,4 +49,4 @@ include 'includes/header.inc';
     </section>
   </main>
 
-<?php include 'includes/footer.inc'; ?>
+<?php include 'footer.inc'; ?>
