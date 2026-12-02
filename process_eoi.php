@@ -1,7 +1,7 @@
 <?php
 require_once "settings.php";
 
-// Block direct URL access: must be a POST that contains the form's required fields
+
 $requiredFields = ["ref", "first", "last", "dob", "street", "suburb", "state", "postcode", "email", "phone"];
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     header("Location: apply.php");
@@ -14,8 +14,6 @@ foreach ($requiredFields as $f) {
     }
 }
 
-// trim + stripslashes. HTML is escaped with htmlspecialchars whenever data is printed
-// (escaping on output avoids double-encoding in the database).
 function clean($value) {
     return is_string($value) ? trim(stripslashes($value)) : "";
 }

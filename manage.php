@@ -9,7 +9,7 @@ header('Cache-Control: no-store');
 
 require_once 'settings.php';
 
-// CSRF token (protects the change-status and delete forms)
+
 if (empty($_SESSION['csrf'])) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
 }
