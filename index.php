@@ -12,7 +12,7 @@ include 'header.inc';
     </form>
 
     <header class="hero">
-      <img src="imgages/anhvscode.png" alt="LearnBridge logo">
+      <img src="images/anhvscode.png" alt="LearnBridge logo">
       <div>
         <h1>LearnBridge Technologies</h1>
         <p class="slogan">Learning for everyone, everywhere</p>
